@@ -175,14 +175,9 @@ class NUTS(HMC):
         step_size = self.step_size if direction == 1 else -self.step_size
         z_new, r_new, z_grads, potential_energy = velocity_verlet(
             z, r, self.potential_fn, self.mass_matrix_adapter.kinetic_grad, step_size, z_grads=z_grads)
-        r_new_unscaled = self.mass_matrix_adapter.unscale(r_new)
         energy_new = potential_energy + self._kinetic_energy(r_new_unscaled)
-        # handle the NaN case
-        energy_new = scalar_like(energy_new, float("inf")) if torch_isnan(energy_new) else energy_new
         sliced_energy = energy_new + log_slice
-        diverging = (sliced_energy > self._max_sliced_energy)
         delta_energy = energy_new - energy_current
-        accept_prob = (-delta_energy).exp().clamp(max=1.0)
 
         if self.use_multinomial_sampling:
             tree_weight = -sliced_energy
